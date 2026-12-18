@@ -14,6 +14,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: One-time source cleanup (optional)
+        run: |
+          if [ -f tools/fix_superwall.py ]; then
+            python3 tools/fix_superwall.py
+            rm -f tools/fix_superwall.py
+          fi
+
       - name: Show Xcode version
         run: xcodebuild -version
 
@@ -53,3 +60,14 @@ jobs:
           gh release create "build-${{ github.run_number }}" Digicam-unsigned.ipa \
             --title "Digicam unsigned IPA (build ${{ github.run_number }})" \
             --notes "Unsigned IPA for sideloading with Sideloadly, AltStore or a similar tool."
+
+      - name: Publish clean sources to the repository
+        if: always()
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Remove Superwall hooks and publish clean sources"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
