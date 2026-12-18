@@ -682,14 +682,9 @@ final class CameraViewController: UIViewController, CameraControllerDelegate {
         cancelCountdown()
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
 
-        let transition = CATransition()
-        transition.type = .flip
-        transition.subtype = .fromRight
-        transition.duration = 0.4
-        transition.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-        previewView.layer.add(transition, forKey: "cameraFlip")
-
-        camera.switchCamera()
+        UIView.transition(with: previewView, duration: 0.4, options: [.transitionFlipFromRight, .allowUserInteraction]) {
+            self.camera.switchCamera()
+        }
         currentZoom = 1
     }
 

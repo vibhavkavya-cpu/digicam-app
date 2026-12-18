@@ -455,7 +455,7 @@ final class CameraController: NSObject {
 
             let flash = self.flashModeValue.get()
             if let device = self.videoDevice, device.position == .back,
-               output.supportedFlashModes.contains(NSNumber(value: flash.rawValue)) {
+               output.supportedFlashModes.contains(flash) {
                 settings.flashMode = flash
             }
             settings.photoQualityPrioritization = .quality
