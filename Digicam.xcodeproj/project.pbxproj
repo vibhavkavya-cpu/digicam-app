@@ -19,7 +19,6 @@
 		024B53C04A24CFDF165C2502 /* PhotoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A351795AC4B1F66D245B90B /* PhotoStore.swift */; };
 		D24A0D3C1F205ED35E690EDF /* GalleryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B621A7874454F8F5F7FC62E /* GalleryViewController.swift */; };
 		7D1DBA83F5517888388F38D2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F4520D96AC0EDB42E750BB2B /* Assets.xcassets */; };
-		AA30B2C3D4E5F60718293A4B /* SuperwallKit in Frameworks */ = {isa = PBXBuildFile; productRef = AA20B2C3D4E5F60718293A4B /* SuperwallKit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -44,7 +43,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				AA30B2C3D4E5F60718293A4B /* SuperwallKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -119,9 +117,6 @@
 			dependencies = (
 			);
 			name = Digicam;
-			packageProductDependencies = (
-				AA20B2C3D4E5F60718293A4B /* SuperwallKit */,
-			);
 			productName = Digicam;
 			productReference = 08BCE4CBA42A5DA1976B354B /* Digicam.app */;
 			productType = "com.apple.product-type.application";
@@ -150,9 +145,6 @@
 				Base,
 			);
 			mainGroup = 518DA81DB9B99529C0C0AEBE;
-			packageReferences = (
-				AA10B2C3D4E5F60718293A4B /* XCRemoteSwiftPackageReference "Superwall-iOS" */,
-			);
 			productRefGroup = 547D009064F7C3F13BEF3460 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -308,25 +300,6 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
-
-/* Begin XCRemoteSwiftPackageReference section */
-		AA10B2C3D4E5F60718293A4B /* XCRemoteSwiftPackageReference "Superwall-iOS" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/superwall/Superwall-iOS";
-			requirement = {
-				kind = exactVersion;
-				version = 4.20.0;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		AA20B2C3D4E5F60718293A4B /* SuperwallKit */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = AA10B2C3D4E5F60718293A4B /* XCRemoteSwiftPackageReference "Superwall-iOS" */;
-			productName = SuperwallKit;
-		};
-/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
 }

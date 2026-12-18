@@ -1,7 +1,6 @@
 import UIKit
 import AVFoundation
 import CoreImage
-import SuperwallKit
 
 /// The main screen. It copies the iOS 12 Camera app layout:
 ///
@@ -1050,12 +1049,6 @@ final class CameraViewController: UIViewController, CameraControllerDelegate {
             guard let self = self else { return }
             if let item = item {
                 self.setRollImage(self.store.thumbnail(for: item, maxPixel: 200))
-                Task { @MainActor in
-                    guard Superwall.isInitialized, Superwall.shared.eventTrackingBehavior == .all else { return }
-                    let placement = "app_metric_photo_saved_completed"
-                    guard case .placementNotFound = await Superwall.shared.getPresentationResult(forPlacement: placement) else { return }
-                    Superwall.shared.register(placement: placement)
-                }
             }
             if let message = message {
                 self.showHUD(message)
