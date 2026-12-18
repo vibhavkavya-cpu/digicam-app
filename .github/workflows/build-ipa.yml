@@ -1,0 +1,77 @@
+name: Build unsigned IPA
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bootstrap sources (optional)
+        run: |
+          if [ -d tools/source_parts ]; then
+            cat tools/source_parts/part-*.txt | tr -d '\n' > /tmp/digicam-src.b64
+            base64 -D < /tmp/digicam-src.b64 > /tmp/digicam-src.tar.xz
+            echo "$(tr -d '\n' < tools/source_parts/sha256.txt)  /tmp/digicam-src.tar.xz" | shasum -a 256 -c -
+            tar -xJf /tmp/digicam-src.tar.xz -C .
+            rm -rf tools/source_parts /tmp/digicam-src.b64 /tmp/digicam-src.tar.xz
+          fi
+          ls Digicam/Camera
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Generate app icon
+        run: python3 tools/make_icon.py
+
+      - name: Build archive (no code signing)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Digicam.xcodeproj \
+            -target Digicam \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive -archivePath build/Digicam.xcarchive
+
+      - name: Package IPA
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/Digicam.xcarchive/Products/Applications/Digicam.app build/ipa/Payload/
+          cd build/ipa
+          zip -qr ../../Digicam-unsigned.ipa Payload
+          ls -lh ../../Digicam-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Digicam-unsigned-ipa
+          path: Digicam-unsigned.ipa
+
+      - name: Publish release with IPA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" Digicam-unsigned.ipa \
+            --title "Digicam unsigned IPA (build ${{ github.run_number }})" \
+            --notes "Unsigned IPA for sideloading with Sideloadly, AltStore or a similar tool."
+
+      - name: Publish sources to the repository
+        if: always()
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Publish app sources"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
