@@ -14,13 +14,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: One-time source cleanup (optional)
-        run: |
-          if [ -f tools/fix_superwall.py ]; then
-            python3 tools/fix_superwall.py
-            rm -f tools/fix_superwall.py
-          fi
-
       - name: Show Xcode version
         run: xcodebuild -version
 
@@ -37,7 +30,12 @@ jobs:
             -sdk iphoneos \
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            archive -archivePath build/Digicam.xcarchive
+            archive -archivePath build/Digicam.xcarchive > /tmp/xcodebuild.log 2>&1 || {
+            echo "=== XCODEBUILD ERRORS ==="
+            grep -nE "error:|BUILD FAILED|The following build commands failed|fatal error" /tmp/xcodebuild.log | head -60
+            echo "=== END ERRORS ==="
+            exit 1
+          }
 
       - name: Package IPA
         run: |
@@ -60,14 +58,3 @@ jobs:
           gh release create "build-${{ github.run_number }}" Digicam-unsigned.ipa \
             --title "Digicam unsigned IPA (build ${{ github.run_number }})" \
             --notes "Unsigned IPA for sideloading with Sideloadly, AltStore or a similar tool."
-
-      - name: Publish clean sources to the repository
-        if: always()
-        run: |
-          if [ -n "$(git status --porcelain)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -A
-            git commit -m "Remove Superwall hooks and publish clean sources"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
