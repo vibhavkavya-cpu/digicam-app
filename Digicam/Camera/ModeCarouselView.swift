@@ -18,7 +18,7 @@ final class ModeCarouselView: UIView, UIScrollViewDelegate {
 
     private let scrollView = UIScrollView()
     private let stack = UIStackView()
-    private var buttons: [CameraMode: ModeButton] = [:]
+    private var buttons: [CameraMode: ModeButton] = [:]; private var didCenterFirst = false
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -77,6 +77,13 @@ final class ModeCarouselView: UIView, UIScrollViewDelegate {
         super.layoutSubviews()
         let inset = bounds.width / 2
         scrollView.contentInset = UIEdgeInsets(top: 0, left: inset, bottom: 0, right: inset)
+        if !didCenterFirst, bounds.width > 0 {
+            didCenterFirst = true
+            let mode = selectedMode
+            DispatchQueue.main.async { [weak self] in
+                self?.center(mode, animated: false)
+            }
+        }
     }
 
     func select(_ mode: CameraMode, animated: Bool, notify: Bool = false) {

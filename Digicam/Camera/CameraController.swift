@@ -97,6 +97,7 @@ final class CameraController: NSObject {
     private let frameAspectValue = LockedValue<CGFloat>(0.75)
     private let isRecordingValue = LockedValue<Bool>(false)
     private let latestSnapshot = LockedValue<CIImage?>(nil)
+    private var lastSnapshotTime: CFAbsoluteTime = 0
 
     private var currentMode: CameraMode = .photo
 
@@ -579,7 +580,11 @@ extension CameraController: AVCaptureVideoDataOutputSampleBufferDelegate {
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         let upright = uprightImage(from: pixelBuffer)
         frameAspectValue.set(upright.extent.width / max(upright.extent.height, 1))
-        updateSnapshot(from: upright)
+        let now = CFAbsoluteTimeGetCurrent()
+        if now - lastSnapshotTime > 0.25 {
+            lastSnapshotTime = now
+            updateSnapshot(from: upright)
+        }
         let preview = FilterEngine.previewSize(upright)
         let filtered = FilterEngine.apply(filterValue.get(), to: preview, hdr: false, includeGrain: false)
         DispatchQueue.main.async { [weak self] in

@@ -106,7 +106,7 @@ enum FilterEngine {
         // 1. Sensor softness.
         let blur = CIFilter.gaussianBlur()
         blur.inputImage = image
-        blur.radius = Float((model == .fiveS ? 0.65 : 0.85) * k)
+        blur.radius = Float((model == .fiveS ? 0.80 : 1.00) * k)
         if let out = blur.outputImage?.cropped(to: extent) { image = out }
 
         // 2. White balance.
@@ -114,70 +114,70 @@ enum FilterEngine {
         wb.inputImage = image
         wb.neutral = CIVector(x: 6500, y: 0)
         wb.targetNeutral = model == .fiveS
-            ? CIVector(x: 6700, y: 2)
-            : CIVector(x: 6050, y: -2)
+            ? CIVector(x: 6900, y: 3)
+            : CIVector(x: 5900, y: -4)
         if let out = wb.outputImage?.cropped(to: extent) { image = out }
 
         // 3. Tone curve: lifted blacks and rolled-off highlights.
         let curve = CIFilter.toneCurve()
         curve.inputImage = image
         if model == .fiveS {
-            curve.point0 = CGPoint(x: 0.0, y: 0.025)
-            curve.point1 = CGPoint(x: 0.25, y: 0.26)
-            curve.point2 = CGPoint(x: 0.5, y: 0.51)
-            curve.point3 = CGPoint(x: 0.75, y: 0.75)
-            curve.point4 = CGPoint(x: 1.0, y: 0.975)
-        } else {
             curve.point0 = CGPoint(x: 0.0, y: 0.035)
-            curve.point1 = CGPoint(x: 0.25, y: 0.265)
-            curve.point2 = CGPoint(x: 0.5, y: 0.505)
-            curve.point3 = CGPoint(x: 0.75, y: 0.74)
+            curve.point1 = CGPoint(x: 0.25, y: 0.255)
+            curve.point2 = CGPoint(x: 0.5, y: 0.50)
+            curve.point3 = CGPoint(x: 0.75, y: 0.75)
             curve.point4 = CGPoint(x: 1.0, y: 0.965)
+        } else {
+            curve.point0 = CGPoint(x: 0.0, y: 0.048)
+            curve.point1 = CGPoint(x: 0.25, y: 0.27)
+            curve.point2 = CGPoint(x: 0.5, y: 0.50)
+            curve.point3 = CGPoint(x: 0.75, y: 0.735)
+            curve.point4 = CGPoint(x: 1.0, y: 0.95)
         }
         if let out = curve.outputImage?.cropped(to: extent) { image = out }
 
         // 4. Saturation, contrast and brightness.
         let controls = CIFilter.colorControls()
         controls.inputImage = image
-        controls.saturation = model == .fiveS ? 0.93 : 1.04
-        controls.contrast = model == .fiveS ? 0.97 : 1.02
-        controls.brightness = model == .fiveS ? 0.0 : 0.01
+        controls.saturation = model == .fiveS ? 0.90 : 1.05
+        controls.contrast = model == .fiveS ? 0.95 : 1.03
+        controls.brightness = model == .fiveS ? 0.0 : 0.02
         if let out = controls.outputImage?.cropped(to: extent) { image = out }
 
         // 5. Colour cast: cooler blue in the shadows of the 5s, a warm cast on the 6.
         let matrix = CIFilter.colorMatrix()
         matrix.inputImage = image
         if model == .fiveS {
-            matrix.rVector = CIVector(x: 1.02, y: 0, z: 0, w: 0)
+            matrix.rVector = CIVector(x: 1.00, y: 0, z: 0, w: 0)
             matrix.gVector = CIVector(x: 0, y: 1.00, z: 0, w: 0)
-            matrix.bVector = CIVector(x: 0, y: 0, z: 1.03, w: 0)
-            matrix.biasVector = CIVector(x: 0.004, y: 0.004, z: 0.008, w: 0)
+            matrix.bVector = CIVector(x: 0, y: 0, z: 1.05, w: 0)
+            matrix.biasVector = CIVector(x: 0.004, y: 0.006, z: 0.012, w: 0)
         } else {
-            matrix.rVector = CIVector(x: 1.05, y: 0, z: 0, w: 0)
+            matrix.rVector = CIVector(x: 1.08, y: 0, z: 0, w: 0)
             matrix.gVector = CIVector(x: 0, y: 1.00, z: 0, w: 0)
-            matrix.bVector = CIVector(x: 0, y: 0, z: 0.94, w: 0)
-            matrix.biasVector = CIVector(x: 0.010, y: 0.004, z: 0.0, w: 0)
+            matrix.bVector = CIVector(x: 0, y: 0, z: 0.90, w: 0)
+            matrix.biasVector = CIVector(x: 0.014, y: 0.006, z: 0.0, w: 0)
         }
         if let out = matrix.outputImage?.cropped(to: extent) { image = out }
 
         // 6. Highlight glow (bloom).
         let bloom = CIFilter.bloom()
         bloom.inputImage = image
-        bloom.intensity = model == .fiveS ? 0.14 : 0.20
-        bloom.radius = Float((model == .fiveS ? 5.0 : 7.0) * k)
+        bloom.intensity = model == .fiveS ? 0.18 : 0.26
+        bloom.radius = Float((model == .fiveS ? 6.0 : 8.0) * k)
         if let out = bloom.outputImage?.cropped(to: extent) { image = out }
 
         // 7. Lens vignette.
         let vignette = CIFilter.vignette()
         vignette.inputImage = image
-        vignette.intensity = model == .fiveS ? 0.28 : 0.24
+        vignette.intensity = model == .fiveS ? 0.34 : 0.28
         vignette.radius = model == .fiveS ? 1.9 : 2.1
         if let out = vignette.outputImage?.cropped(to: extent) { image = out }
 
         // 8. Fine sensor grain. One fixed noise sheet keeps the grain even and fast.
         if includeGrain, let sheet = grainSheet {
             let noise = sheet
-                .transformed(by: CGAffineTransform(scaleX: 1.2, y: 1.2))
+                .transformed(by: CGAffineTransform(scaleX: 1.35, y: 1.35))
                 .cropped(to: extent)
             let blend = CIFilter.softLightBlendMode()
             blend.inputImage = noise
@@ -194,7 +194,7 @@ enum FilterEngine {
         let mono = CIFilter.colorControls()
         mono.inputImage = random.cropped(to: sheet)
         mono.saturation = 0
-        mono.contrast = 0.40
+        mono.contrast = 0.60
         return mono.outputImage?.cropped(to: sheet)
     }()
 

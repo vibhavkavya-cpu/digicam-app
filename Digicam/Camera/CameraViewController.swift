@@ -68,6 +68,8 @@ final class CameraViewController: UIViewController, CameraControllerDelegate {
     private var isRecordingUI = false
     private var isFilterStripOpen = false
     private var isCapturing = false
+    private var filterThumbnailsReady = false
+    private var filterThumbnailsInFlight = false
 
     private var countdownTimer: Timer?
     private var recordingTimer: Timer?
@@ -835,6 +837,7 @@ final class CameraViewController: UIViewController, CameraControllerDelegate {
         isFilterStripOpen = open
         if open {
             filterStrip.isHidden = false
+            filterThumbnailsReady = false
             refreshFilterThumbnails()
         }
         filterStripHeight.constant = open ? 104 : 0
@@ -862,7 +865,9 @@ final class CameraViewController: UIViewController, CameraControllerDelegate {
     }
 
     private func refreshFilterThumbnails() {
+        guard !filterThumbnailsReady, !filterThumbnailsInFlight else { return }
         guard let snapshot = camera.previewSnapshot() else { return }
+        filterThumbnailsInFlight = true
         let selected = selectedFilter
         let extent = snapshot.extent.integral
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
@@ -874,7 +879,10 @@ final class CameraViewController: UIViewController, CameraControllerDelegate {
                 }
             }
             DispatchQueue.main.async {
-                guard let self = self, self.isFilterStripOpen else { return }
+                guard let self = self else { return }
+                self.filterThumbnailsInFlight = false
+                guard self.isFilterStripOpen else { return }
+                self.filterThumbnailsReady = !images.isEmpty
                 self.filterStrip.setThumbnails(images, selected: selected)
             }
         }
@@ -1017,6 +1025,9 @@ final class CameraViewController: UIViewController, CameraControllerDelegate {
 
     func cameraController(_ controller: CameraController, didOutput frame: CIImage) {
         previewView.display(frame)
+        if isFilterStripOpen && !filterThumbnailsReady && !filterThumbnailsInFlight {
+            refreshFilterThumbnails()
+        }
         if !permissionOverlay.isHidden {
             permissionOverlay.isHidden = true
         }
