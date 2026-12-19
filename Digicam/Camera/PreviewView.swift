@@ -91,14 +91,18 @@ final class PreviewView: UIView, MTKViewDelegate {
         let scaled = image.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
         let fullW = extent.width * scale
         let fullH = extent.height * scale
-        let bounds = CGRect(
+        let crop = CGRect(
             x: scaled.extent.minX + (fullW - target.width) / 2,
             y: scaled.extent.minY + (fullH - target.height) / 2,
             width: target.width,
             height: target.height
         )
-
-        ciContext.render(scaled, to: drawable.texture, commandBuffer: commandBuffer, bounds: bounds, colorSpace: colorSpace)
+        // Keep the centre of the picture and move it to the origin, so the
+        // whole texture is filled.
+        let piece = scaled.cropped(to: crop)
+        let fitted = piece.transformed(by: CGAffineTransform(translationX: -piece.extent.minX, y: -piece.extent.minY))
+        ciContext.render(fitted, to: drawable.texture, commandBuffer: commandBuffer,
+                         bounds: CGRect(origin: .zero, size: target), colorSpace: colorSpace)
         commandBuffer.present(drawable)
         commandBuffer.commit()
     }

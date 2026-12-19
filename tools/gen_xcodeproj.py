@@ -293,6 +293,7 @@ def main() -> None:
         ("VALIDATE_PRODUCT", "YES"),
     ]
     target_common = [
+        ("ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES", "YES"),
         ("ASSETCATALOG_COMPILER_APPICON_NAME", "AppIcon"),
         ("CODE_SIGN_STYLE", "Automatic"),
         ("CURRENT_PROJECT_VERSION", "1"),

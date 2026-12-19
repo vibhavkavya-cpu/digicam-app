@@ -106,7 +106,7 @@ enum FilterEngine {
         // 1. Sensor softness.
         let blur = CIFilter.gaussianBlur()
         blur.inputImage = image
-        blur.radius = Float((model == .fiveS ? 0.85 : 1.05) * k)
+        blur.radius = Float((model == .fiveS ? 0.65 : 0.85) * k)
         if let out = blur.outputImage?.cropped(to: extent) { image = out }
 
         // 2. White balance.
@@ -139,8 +139,8 @@ enum FilterEngine {
         // 4. Saturation, contrast and brightness.
         let controls = CIFilter.colorControls()
         controls.inputImage = image
-        controls.saturation = model == .fiveS ? 0.90 : 0.97
-        controls.contrast = model == .fiveS ? 0.98 : 0.95
+        controls.saturation = model == .fiveS ? 0.93 : 1.04
+        controls.contrast = model == .fiveS ? 0.97 : 1.02
         controls.brightness = model == .fiveS ? 0.0 : 0.01
         if let out = controls.outputImage?.cropped(to: extent) { image = out }
 
@@ -163,35 +163,40 @@ enum FilterEngine {
         // 6. Highlight glow (bloom).
         let bloom = CIFilter.bloom()
         bloom.inputImage = image
-        bloom.intensity = model == .fiveS ? 0.22 : 0.32
-        bloom.radius = Float((model == .fiveS ? 6.0 : 9.0) * k)
+        bloom.intensity = model == .fiveS ? 0.14 : 0.20
+        bloom.radius = Float((model == .fiveS ? 5.0 : 7.0) * k)
         if let out = bloom.outputImage?.cropped(to: extent) { image = out }
 
         // 7. Lens vignette.
         let vignette = CIFilter.vignette()
         vignette.inputImage = image
-        vignette.intensity = model == .fiveS ? 0.40 : 0.35
+        vignette.intensity = model == .fiveS ? 0.28 : 0.24
         vignette.radius = model == .fiveS ? 1.9 : 2.1
         if let out = vignette.outputImage?.cropped(to: extent) { image = out }
 
-        // 8. Fine sensor grain.
-        if includeGrain, let generatorImage = CIFilter.randomGenerator().outputImage {
-            let noise = generatorImage
-                .transformed(by: CGAffineTransform(scaleX: 1.4, y: 1.4))
+        // 8. Fine sensor grain. One fixed noise sheet keeps the grain even and fast.
+        if includeGrain, let sheet = grainSheet {
+            let noise = sheet
+                .transformed(by: CGAffineTransform(scaleX: 1.2, y: 1.2))
                 .cropped(to: extent)
-            let mono = CIFilter.colorControls()
-            mono.inputImage = noise
-            mono.saturation = 0
-            mono.contrast = model == .fiveS ? 0.50 : 0.40
-            if let grain = mono.outputImage?.cropped(to: extent) {
-                let blend = CIFilter.softLightBlendMode()
-                blend.inputImage = grain
-                blend.backgroundImage = image
-                if let out = blend.outputImage?.cropped(to: extent) { image = out }
-            }
+            let blend = CIFilter.softLightBlendMode()
+            blend.inputImage = noise
+            blend.backgroundImage = image
+            if let out = blend.outputImage?.cropped(to: extent) { image = out }
         }
         return image
     }
+
+    /// One fixed sheet of monochrome noise, large enough for every photo size.
+    private static let grainSheet: CIImage? = {
+        guard let random = CIFilter.randomGenerator().outputImage else { return nil }
+        let sheet = CGRect(x: 0, y: 0, width: 2816, height: 2816)
+        let mono = CIFilter.colorControls()
+        mono.inputImage = random.cropped(to: sheet)
+        mono.saturation = 0
+        mono.contrast = 0.40
+        return mono.outputImage?.cropped(to: sheet)
+    }()
 
     // MARK: - HDR approximation
 
@@ -207,6 +212,15 @@ enum FilterEngine {
     }
 
     // MARK: - Helpers
+
+    /// A smaller copy of a live frame (long side 960 px) so the preview stays smooth.
+    static func previewSize(_ image: CIImage, maxDimension: CGFloat = 960) -> CIImage {
+        let e = image.extent
+        let longest = max(e.width, e.height)
+        guard longest > maxDimension else { return image }
+        let scale = maxDimension / longest
+        return normalized(image.transformed(by: CGAffineTransform(scaleX: scale, y: scale)))
+    }
 
     /// Renders a CIImage to a UIImage. Use for a single image, not for preview frames.
     static func render(_ image: CIImage) -> UIImage? {

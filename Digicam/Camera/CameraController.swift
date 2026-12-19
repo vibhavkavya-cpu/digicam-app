@@ -96,7 +96,7 @@ final class CameraController: NSObject {
     private let flashModeValue = LockedValue<AVCaptureDevice.FlashMode>(.auto)
     private let frameAspectValue = LockedValue<CGFloat>(0.75)
     private let isRecordingValue = LockedValue<Bool>(false)
-    private let latestPixelBuffer = LockedValue<CVPixelBuffer?>(nil)
+    private let latestSnapshot = LockedValue<CIImage?>(nil)
 
     private var currentMode: CameraMode = .photo
 
@@ -550,18 +550,25 @@ final class CameraController: NSObject {
 
     // MARK: - Snapshot for filter thumbnails
 
-    /// A small, unfiltered, square picture of the current scene, used to build
+    /// A small, unfiltered, square copy of the current scene, used to build
     /// live filter thumbnails. Safe to call from the main thread.
     func previewSnapshot() -> CIImage? {
-        guard let pixelBuffer = latestPixelBuffer.get() else { return nil }
-        let upright = uprightImage(from: pixelBuffer)
+        latestSnapshot.get()
+    }
+
+    /// Renders a 180 px square copy of a live frame. The capture system reuses
+    /// the pixel buffer as soon as the callback returns, so the copy is made now.
+    private func updateSnapshot(from upright: CIImage) {
         let e = upright.extent
-        guard e.width > 1, e.height > 1 else { return nil }
+        guard e.width > 1, e.height > 1 else { return }
         let side = min(e.width, e.height)
         let crop = CGRect(x: e.midX - side / 2, y: e.midY - side / 2, width: side, height: side)
-        let square = FilterEngine.normalized(upright.cropped(to: crop))
-        let scale = 180 / max(square.extent.width, 1)
-        return FilterEngine.normalized(square.transformed(by: CGAffineTransform(scaleX: scale, y: scale)))
+        let scale = 180 / side
+        let small = FilterEngine.normalized(upright.cropped(to: crop)
+            .transformed(by: CGAffineTransform(scaleX: scale, y: scale)))
+        if let cg = FilterEngine.context.createCGImage(small, from: small.extent.integral) {
+            latestSnapshot.set(CIImage(cgImage: cg))
+        }
     }
 }
 
@@ -570,10 +577,11 @@ final class CameraController: NSObject {
 extension CameraController: AVCaptureVideoDataOutputSampleBufferDelegate {
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
-        latestPixelBuffer.set(pixelBuffer)
         let upright = uprightImage(from: pixelBuffer)
         frameAspectValue.set(upright.extent.width / max(upright.extent.height, 1))
-        let filtered = FilterEngine.apply(filterValue.get(), to: upright, hdr: false, includeGrain: true)
+        updateSnapshot(from: upright)
+        let preview = FilterEngine.previewSize(upright)
+        let filtered = FilterEngine.apply(filterValue.get(), to: preview, hdr: false, includeGrain: false)
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
             self.delegate?.cameraController(self, didOutput: filtered)

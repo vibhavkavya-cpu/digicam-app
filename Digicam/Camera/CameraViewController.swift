@@ -868,7 +868,7 @@ final class CameraViewController: UIViewController, CameraControllerDelegate {
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             var images: [CameraFilter: UIImage] = [:]
             for filter in CameraFilter.allCases {
-                let output = FilterEngine.apply(filter, to: snapshot, hdr: false, includeGrain: true).cropped(to: extent)
+                let output = FilterEngine.apply(filter, to: snapshot, hdr: false, includeGrain: false).cropped(to: extent)
                 if let cg = FilterEngine.context.createCGImage(output, from: extent) {
                     images[filter] = UIImage(cgImage: cg)
                 }
