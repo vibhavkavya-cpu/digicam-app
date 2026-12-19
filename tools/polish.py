@@ -55,54 +55,28 @@ EDITS = [
 
     # CameraController: snapshot at most every 0.25 s
     (CC, "    private let latestSnapshot = LockedValue<CIImage?>(nil)",
-         "    private let latestSnapshot = LockedValue<CIImage?>(nil)\n"
-         "    private var lastSnapshotTime: CFAbsoluteTime = 0"),
+         "    private let latestSnapshot = LockedValue<CIImage?>(nil)\n    private var lastSnapshotTime: CFAbsoluteTime = 0"),
     (CC, "        updateSnapshot(from: upright)\n",
-         "        let now = CFAbsoluteTimeGetCurrent()\n"
-         "        if now - lastSnapshotTime > 0.25 {\n"
-         "            lastSnapshotTime = now\n"
-         "            updateSnapshot(from: upright)\n"
-         "        }\n"),
+         "        let now = CFAbsoluteTimeGetCurrent()\n        if now - lastSnapshotTime > 0.25 {\n            lastSnapshotTime = now\n            updateSnapshot(from: upright)\n        }\n"),
 
     # ModeCarouselView: center the selected mode after the first layout
     (MC, "    private var buttons: [CameraMode: ModeButton] = [:]",
          "    private var buttons: [CameraMode: ModeButton] = [:]
-"
-         "    private var didCenterFirst = false"),
+    private var didCenterFirst = false"),
     (MC, "        scrollView.contentInset = UIEdgeInsets(top: 0, left: inset, bottom: 0, right: inset)\n    }",
-         "        scrollView.contentInset = UIEdgeInsets(top: 0, left: inset, bottom: 0, right: inset)\n"
-         "        if !didCenterFirst, bounds.width > 0 {\n"
-         "            didCenterFirst = true\n"
-         "            let mode = selectedMode\n"
-         "            DispatchQueue.main.async { [weak self] in\n"
-         "                self?.center(mode, animated: false)\n"
-         "            }\n"
-         "        }\n"
-         "    }"),
+         "        scrollView.contentInset = UIEdgeInsets(top: 0, left: inset, bottom: 0, right: inset)\n        if !didCenterFirst, bounds.width > 0 {\n            didCenterFirst = true\n            let mode = selectedMode\n            DispatchQueue.main.async { [weak self] in\n                self?.center(mode, animated: false)\n            }\n        }\n    }"),
 
     # CameraViewController: fill filter thumbnails when the first frame arrives
     (VC, "    private var isFilterStripOpen = false\n    private var isCapturing = false",
-         "    private var isFilterStripOpen = false\n    private var isCapturing = false\n"
-         "    private var filterThumbnailsReady = false\n    private var filterThumbnailsInFlight = false"),
+         "    private var isFilterStripOpen = false\n    private var isCapturing = false\n    private var filterThumbnailsReady = false\n    private var filterThumbnailsInFlight = false"),
     (VC, "            filterStrip.isHidden = false\n            refreshFilterThumbnails()\n",
-         "            filterStrip.isHidden = false\n            filterThumbnailsReady = false\n"
-         "            refreshFilterThumbnails()\n"),
+         "            filterStrip.isHidden = false\n            filterThumbnailsReady = false\n            refreshFilterThumbnails()\n"),
     (VC, "    private func refreshFilterThumbnails() {\n        guard let snapshot = camera.previewSnapshot() else { return }\n",
-         "    private func refreshFilterThumbnails() {\n"
-         "        guard !filterThumbnailsReady, !filterThumbnailsInFlight else { return }\n"
-         "        guard let snapshot = camera.previewSnapshot() else { return }\n"
-         "        filterThumbnailsInFlight = true\n"),
+         "    private func refreshFilterThumbnails() {\n        guard !filterThumbnailsReady, !filterThumbnailsInFlight else { return }\n        guard let snapshot = camera.previewSnapshot() else { return }\n        filterThumbnailsInFlight = true\n"),
     (VC, "            DispatchQueue.main.async {\n                guard let self = self, self.isFilterStripOpen else { return }\n                self.filterStrip.setThumbnails(images, selected: selected)\n            }",
-         "            DispatchQueue.main.async {\n                guard let self = self else { return }\n"
-         "                self.filterThumbnailsInFlight = false\n"
-         "                guard self.isFilterStripOpen else { return }\n"
-         "                self.filterThumbnailsReady = !images.isEmpty\n"
-         "                self.filterStrip.setThumbnails(images, selected: selected)\n            }"),
+         "            DispatchQueue.main.async {\n                guard let self = self else { return }\n                self.filterThumbnailsInFlight = false\n                guard self.isFilterStripOpen else { return }\n                self.filterThumbnailsReady = !images.isEmpty\n                self.filterStrip.setThumbnails(images, selected: selected)\n            }"),
     (VC, "        previewView.display(frame)\n",
-         "        previewView.display(frame)\n"
-         "        if isFilterStripOpen && !filterThumbnailsReady && !filterThumbnailsInFlight {\n"
-         "            refreshFilterThumbnails()\n"
-         "        }\n"),
+         "        previewView.display(frame)\n        if isFilterStripOpen && !filterThumbnailsReady && !filterThumbnailsInFlight {\n            refreshFilterThumbnails()\n        }\n"),
 
     # Release note wording
     (WF, '--notes "IPA with the Swift runtime included, ad-hoc signed. Sideload with Sideloadly, AltStore or ESign."',
