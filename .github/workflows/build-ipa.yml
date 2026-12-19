@@ -14,11 +14,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: One-time compile fixes (optional)
+      - name: Apply source updates (optional)
         run: |
-          if [ -f tools/fix_compile.py ]; then
-            python3 tools/fix_compile.py
-            rm -f tools/fix_compile.py
+          if [ -f tools/polish.py ]; then
+            python3 tools/polish.py
+            rm -f tools/polish.py
           fi
 
       - name: Show Xcode version
@@ -34,7 +34,7 @@ jobs:
             -project Digicam.xcodeproj \
             -scheme Digicam \
             -configuration Release \
-            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             archive -archivePath build/Digicam.xcarchive > /tmp/xcodebuild.log 2>&1 || {
@@ -44,13 +44,23 @@ jobs:
             exit 1
           }
 
-      - name: Package IPA
+      - name: Package, ad-hoc sign and zip IPA
         run: |
           mkdir -p build/ipa/Payload
           cp -R build/Digicam.xcarchive/Products/Applications/Digicam.app build/ipa/Payload/
+          APP=build/ipa/Payload/Digicam.app
+          ls -la "$APP" "$APP/Frameworks" 2>/dev/null || true
+          if [ -d "$APP/Frameworks" ]; then
+            for f in "$APP/Frameworks/"*; do codesign --force --sign - "$f"; done
+          fi
+          codesign --force --sign - "$APP"
+          codesign --verify --deep --strict "$APP"
           cd build/ipa
-          zip -qr ../../Digicam-unsigned.ipa Payload
-          ls -lh ../../Digicam-unsigned.ipa
+          rm -f ../../Digicam-unsigned.ipa
+          zip -qry ../../Digicam-unsigned.ipa Payload
+          cd ../..
+          ls -lh Digicam-unsigned.ipa
+          unzip -l Digicam-unsigned.ipa | tail -4
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
@@ -63,16 +73,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "build-${{ github.run_number }}" Digicam-unsigned.ipa \
-            --title "Digicam unsigned IPA (build ${{ github.run_number }})" \
-            --notes "Unsigned IPA for sideloading with Sideloadly, AltStore or a similar tool."
+            --title "Digicam build ${{ github.run_number }}" \
+            --notes "IPA with the Swift runtime included, ad-hoc signed. Sideload with Sideloadly, AltStore or ESign."
 
-      - name: Publish fixed sources to the repository
+      - name: Publish updated sources to the repository
         if: always()
         run: |
+          git rm --cached -q Digicam-unsigned.ipa 2>/dev/null || true
           if [ -n "$(git status --porcelain)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add -A
-            git commit -m "Apply compile fixes"
+            git commit -m "Build ${{ github.run_number }}: update sources"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
