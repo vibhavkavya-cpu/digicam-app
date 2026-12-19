@@ -61,8 +61,7 @@ EDITS = [
 
     # ModeCarouselView: center the selected mode after the first layout
     (MC, "    private var buttons: [CameraMode: ModeButton] = [:]",
-         "    private var buttons: [CameraMode: ModeButton] = [:]
-    private var didCenterFirst = false"),
+         "    private var buttons: [CameraMode: ModeButton] = [:]; private var didCenterFirst = false"),
     (MC, "        scrollView.contentInset = UIEdgeInsets(top: 0, left: inset, bottom: 0, right: inset)\n    }",
          "        scrollView.contentInset = UIEdgeInsets(top: 0, left: inset, bottom: 0, right: inset)\n        if !didCenterFirst, bounds.width > 0 {\n            didCenterFirst = true\n            let mode = selectedMode\n            DispatchQueue.main.async { [weak self] in\n                self?.center(mode, animated: false)\n            }\n        }\n    }"),
 
