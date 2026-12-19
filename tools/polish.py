@@ -8,7 +8,6 @@ FE = "Digicam/Camera/FilterEngine.swift"
 CC = "Digicam/Camera/CameraController.swift"
 VC = "Digicam/Camera/CameraViewController.swift"
 MC = "Digicam/Camera/ModeCarouselView.swift"
-WF = ".github/workflows/build-ipa.yml"
 
 EDITS = [
     # FilterEngine
@@ -76,10 +75,6 @@ EDITS = [
          "            DispatchQueue.main.async {\n                guard let self = self else { return }\n                self.filterThumbnailsInFlight = false\n                guard self.isFilterStripOpen else { return }\n                self.filterThumbnailsReady = !images.isEmpty\n                self.filterStrip.setThumbnails(images, selected: selected)\n            }"),
     (VC, "        previewView.display(frame)\n",
          "        previewView.display(frame)\n        if isFilterStripOpen && !filterThumbnailsReady && !filterThumbnailsInFlight {\n            refreshFilterThumbnails()\n        }\n"),
-
-    # Release note wording
-    (WF, '--notes "IPA with the Swift runtime included, ad-hoc signed. Sideload with Sideloadly, AltStore or ESign."',
-         '--notes "Ad-hoc signed IPA. Sideload with Sideloadly, AltStore or ESign."'),
 ]
 
 
